@@ -287,19 +287,20 @@ onMounted(() => {
 }
 
 .control-button {
-  background-color: rgba(255, 255, 255, 0.2);
-  color: white;
-  border: none;
+  background-color: rgba(102, 126, 234, 0.1);
+  color: #667eea;
+  border: 1px solid rgba(102, 126, 234, 0.3);
   border-radius: 4px;
   padding: 0.4rem 0.8rem;
   font-size: 0.9rem;
   cursor: pointer;
-  transition: background-color 0.3s;
+  transition: all 0.3s;
   white-space: nowrap;
 }
 
 .control-button:hover {
-  background-color: rgba(255, 255, 255, 0.3);
+  background-color: rgba(102, 126, 234, 0.2);
+  border-color: rgba(102, 126, 234, 0.5);
 }
 
 .zoom-controls {
@@ -328,7 +329,9 @@ onMounted(() => {
 }
 
 .slide-info {
-  background-color: rgba(255, 255, 255, 0.2);
+  background-color: rgba(102, 126, 234, 0.1);
+  color: #667eea;
+  border: 1px solid rgba(102, 126, 234, 0.3);
   padding: 0.5rem 1rem;
   border-radius: 4px;
   font-size: 0.9rem;

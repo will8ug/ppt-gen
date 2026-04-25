@@ -3,37 +3,163 @@
     <h2 class="slide-title">{{ slide.title }}</h2>
     <div class="chart-container">
       <div class="chart-placeholder pie-chart">
-        <div class="chart-title">Pie Chart Placeholder</div>
-        <div class="chart-legend">
-          <div v-for="(item, index) in slide.content || []" :key="index" class="legend-item">
-            <span class="legend-color" :style="{ backgroundColor: getColor(index) }"></span>
-            <span class="legend-text">{{ item }}</span>
-          </div>
-        </div>
+        <div ref="chartRef" class="chart-content"></div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { defineProps } from 'vue'
+import { defineProps, onMounted, onUnmounted, ref, computed } from 'vue'
+import * as echarts from 'echarts'
 
-defineProps({
+const props = defineProps({
   slide: {
     type: Object,
     required: true
   }
 })
 
-const getColor = (index) => {
-  const colors = ['#4a90e2', '#50e3c2', '#f5a623', '#d0021b', '#9013fe', '#417505']
-  return colors[index % colors.length]
+const chartRef = ref(null)
+let chartInstance = null
+
+// Process pie chart data from various formats
+const processedData = computed(() => {
+  const content = props.slide?.content || []
+  const chartData = []
+  
+  if (Array.isArray(content)) {
+    // Handle array format: ["label: value%", "label: value%"]
+    content.forEach(item => {
+      if (typeof item === 'string') {
+        const parts = item.split(':').map(s => s.trim())
+        if (parts.length >= 2) {
+          const name = parts[0]
+          const value = parseFloat(parts[1])
+          if (!isNaN(value)) {
+            chartData.push({ name, value })
+          }
+        }
+      } else if (typeof item === 'object' && item !== null) {
+        // Handle object format: { name: "label", value: number }
+        if (item.name && typeof item.value === 'number') {
+          chartData.push(item)
+        }
+      }
+    })
+  } else if (typeof content === 'object' && content !== null) {
+    // Handle single object with data array
+    if (Array.isArray(content.data)) {
+      content.data.forEach(item => {
+        if (item.name && typeof item.value === 'number') {
+          chartData.push(item)
+        }
+      })
+    }
+  }
+  
+  // Fallback data if none provided
+  if (chartData.length === 0) {
+    chartData.push(
+      { name: '高风险', value: 20 },
+      { name: '中风险', value: 40 },
+      { name: '低风险', value: 40 }
+    )
+  }
+  
+  return chartData
+})
+
+// Chart colors
+const chartColors = ['#4a90e2', '#50e3c2', '#f5a623', '#d0021b', '#9013fe', '#417505']
+
+// Initialize chart
+onMounted(() => {
+  if (chartRef.value) {
+    // Initialize chart instance
+    chartInstance = echarts.init(chartRef.value)
+    
+    // Set chart options
+    const options = {
+      tooltip: {
+        trigger: 'item',
+        formatter: '{a} <br/>{b}: {c}% ({d}%)'
+      },
+      legend: {
+        orient: 'vertical',
+        right: 10,
+        top: 'center',
+        textStyle: {
+          fontSize: 12,
+          color: '#666'
+        }
+      },
+      series: [
+        {
+          name: props.slide.title,
+          type: 'pie',
+          radius: ['40%', '70%'],
+          avoidLabelOverlap: false,
+          itemStyle: {
+            borderRadius: 10,
+            borderColor: '#fff',
+            borderWidth: 2
+          },
+          label: {
+            show: true,
+            formatter: '{b}: {c}%',
+            fontSize: 12
+          },
+          emphasis: {
+            label: {
+              show: true,
+              fontSize: '14',
+              fontWeight: 'bold'
+            }
+          },
+          labelLine: {
+            show: true
+          },
+          data: processedData.value,
+          color: chartColors
+        }
+      ]
+    }
+    
+    // Set options and render chart
+    chartInstance.setOption(options)
+    
+    // Handle window resize
+    window.addEventListener('resize', handleResize)
+  }
+})
+
+// Handle chart resize
+const handleResize = () => {
+  if (chartInstance) {
+    chartInstance.resize()
+  }
 }
+
+// Clean up
+onUnmounted(() => {
+  window.removeEventListener('resize', handleResize)
+  if (chartInstance) {
+    chartInstance.dispose()
+    chartInstance = null
+  }
+})
 </script>
 
 <style scoped>
 .pie-chart-layout {
   text-align: center;
+  background-color: white;
+  width: 100%;
+  min-height: 500px;
+  border-radius: 8px;
+  padding: 2rem;
+  box-sizing: border-box;
 }
 
 .pie-chart-layout .slide-title {
@@ -56,41 +182,8 @@ const getColor = (index) => {
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
 }
 
-.pie-chart {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.5rem;
-}
-
-.chart-title {
-  font-size: 1.2rem;
-  font-weight: bold;
-  color: #333;
-}
-
-.chart-legend {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+.chart-content {
   width: 100%;
-  max-width: 300px;
-}
-
-.legend-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.legend-color {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-}
-
-.legend-text {
-  font-size: 1rem;
-  color: #666;
+  height: 300px;
 }
 </style>
